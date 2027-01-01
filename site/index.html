@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DailyInThisEconomy — Offline-First Android Finance Tracker</title>
+  <meta name="description" content="Pelacak keuangan pribadi Android offline-first, gratis (Rp 0), dengan OCR struk/QRIS, keamanan lokal berlapis, CRUD akun Bank/E-Wallet, dan sinkronisasi CSV GitHub privat." />
+  <meta name="theme-color" content="#0B1120" />
+  <link rel="icon" href="assets/logo.png" type="image/png" />
+  <meta property="og:title" content="DailyInThisEconomy v0.2.0" />
+  <meta property="og:description" content="Offline-first Android finance tracker dengan OCR struk/QRIS, keamanan lokal berlapis, dan sinkronisasi CSV privat." />
+  <meta property="og:image" content="assets/logo.png" />
+  <style>
+    :root {
+      --bg: #070d19;
+      --bg-card: #0b1120;
+      --bg-soft: #111b2e;
+      --border: rgba(56, 189, 248, 0.18);
+      --border-soft: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --radius: 16px;
+      --max: 1080px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(var(--max), 92vw); margin: 0 auto; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 13, 25, 0.78);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 44px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 40px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ok);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    h1 span { color: var(--accent); }
+    .lead {
+      margin: 0 0 26px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 56ch;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #061322;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-secondary {
+      background: var(--bg-soft);
+      border-color: var(--border-soft);
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: var(--border); }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .hero-card {
+      background: linear-gradient(160deg, #0f1b30, #080f1c);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hero-card img {
+      width: min(220px, 60vw);
+      height: auto;
+      border-radius: 40px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 18px 40px rgba(14, 165, 233, 0.18);
+    }
+    .hero-stats {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      background: rgba(7, 13, 25, 0.7);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .stat small {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      max-width: 65ch;
+    }
+
+    /* Feature Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    /* Install Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .note {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    /* CSV Analyzer */
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .dropzone.dragover {
+      background: rgba(56, 189, 248, 0.09);
+      border-color: var(--accent);
+    }
+    .dropzone input { display: none; }
+    .analyzer-results {
+      margin-top: 20px;
+      display: none;
+    }
+    .analyzer-results.show { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi strong {
+      font-size: 1.12rem;
+      letter-spacing: -0.01em;
+    }
+    .bar-list { display: grid; gap: 10px; }
+    .bar-item { display: grid; gap: 4px; }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+    }
+    .error-text {
+      color: #fca5a5;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-soft);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links a:hover { color: var(--accent); }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .grid-2, .steps { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/logo.png" alt="Logo DailyInThisEconomy" />
+        <span>DailyInThisEconomy</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#fitur">Fitur</a>
+        <a href="#install">Instalasi APK</a>
+        <a href="#analyzer">CSV Analyzer</a>
+        <a href="https://github.com/KizunaK15/ExpoGoFinanceTracker" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div>
+        <div class="badge"><span class="badge-dot"></span> v0.2.0 · Offline-First · Biaya Rp 0</div>
+        <h1>Catat Keuangan Android <span>Cepat, Privat, &amp; Tanpa Langganan</span></h1>
+        <p class="lead">
+          <strong>DailyInThisEconomy</strong> menyimpan seluruh data finansial secara lokal di perangkat Anda (SQLite),
+          mendukung OCR struk/QRIS, kunci PIN/biometrik berlapis, akun fleksibel Bank &amp; E-Wallet, serta sinkronisasi
+          CSV opsional ke repositori GitHub privat Anda sendiri.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#install">
+            Install APK Android (v0.2.0)
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/KizunaK15/ExpoGoFinanceTracker" target="_blank" rel="noopener">
+            Lihat Source Code
+          </a>
+        </div>
+        <div class="meta">
+          <span>Android 7.0+ (API 24+)</span>
+          <span>Optimal Keystore di Android 8.0+</span>
+          <span>Lisensi MIT</span>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <img src="assets/logo.png" alt="Ikon aplikasi DailyInThisEconomy" />
+        <div class="hero-stats">
+          <div class="stat">
+            <strong>Rp 0</strong>
+            <small>Tanpa server</small>
+          </div>
+          <div class="stat">
+            <strong>16</strong>
+            <small>Preset Akun</small>
+          </div>
+          <div class="stat">
+            <strong>&lt;10 dtk</strong>
+            <small>Input cepat</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fitur">
+      <h2 class="section-title">Fitur Utama</h2>
+      <p class="section-sub">Dirancang ringan dan ramah pengguna tanpa mengorbankan akurasi akuntansi maupun keamanan lokal.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Akuntansi Akurat &amp; Kuota Harian</h3>
+          <p>Memisahkan pengeluaran asli (<code>KELUAR</code>) dan pemasukan (<code>MASUK</code>) dari <code>TRANSFER</code>, <code>PIUTANG</code>, serta <code>PELUNASAN</code> sehingga sisa kas aktif dan jatah harian tetap presisi.</p>
+        </div>
+        <div class="card">
+          <h3>OCR Struk &amp; Screenshot QRIS</h3>
+          <p>Ambil gambar dari Galeri/Kamera (kunci OCR.space opsional di <em>Settings</em>) atau gunakan mode <strong>Tempel Teks</strong> 100% offline untuk membaca nominal, metode bayar, akun, dan kategori otomatis.</p>
+        </div>
+        <div class="card">
+          <h3>Akun Fleksibel (Full CRUD)</h3>
+          <p>Mendukung <code>BANK</code>, <code>EWALLET</code>, <code>CASH</code>, dan <code>RECEIVABLE</code> lengkap dengan 16 preset bank/e-wallet Indonesia dan rekonsiliasi saldo nyata kapan saja.</p>
+        </div>
+        <div class="card">
+          <h3>Keamanan Lokal Berlapis</h3>
+          <p>Salt acak 32-byte, SHA-256 1.200 putaran, perbandingan <em>constant-time</em>, lockout eksponensial anti brute-force, biometrik, dan auto-lock dinamis di <code>expo-secure-store</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Cara Install di Android</h2>
+      <p class="section-sub">Aplikasi didistribusikan sebagai file APK mandiri melalui tab <strong>Releases</strong> di repositori GitHub agar bebas iklan dan tanpa Play Store.</p>
+      <div class="steps">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Unduh APK Terbaru</h3>
+          <p>Buka repositori <a href="https://github.com/KizunaK15/ExpoGoFinanceTracker" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">ExpoGoFinanceTracker</a>, masuk ke bagian <strong>Releases</strong>, lalu unduh file <code>.apk</code> v0.2.0 ke perangkat Anda.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Izinkan Sideload</h3>
+          <p>Buka file APK yang sudah diunduh. Jika Android meminta izin, aktifkan <em>Install unknown apps</em> untuk browser atau file manager Anda.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Siap Digunakan</h3>
+          <p>Buat password &amp; PIN 6-digit lokal, pilih akun Bank/E-Wallet yang dipakai, dan aplikasi langsung berjalan penuh tanpa koneksi internet.</p>
+        </div>
+      </div>
+      <div class="note">
+        <strong>Catatan untuk developer:</strong> Jika ingin membangun APK sendiri secara gratis, jalankan <code>eas build -p android --profile preview</code> atau preview langsung di Expo Go lewat <code>npx expo start --tunnel</code>.
+      </div>
+    </section>
+
+    <section id="analyzer">
+      <h2 class="section-title">Client-Side CSV Analyzer</h2>
+      <p class="section-sub">Coba unggah file <code>data/keuangan.csv</code> hasil ekspor aplikasi untuk melihat ringkasan pengeluaran &amp; kategori. Seluruh proses berjalan 100% di browser Anda tanpa mengirim data ke server mana pun.</p>
+
+      <label class="dropzone" id="dropzone" for="csvInput">
+        <input type="file" id="csvInput" accept=".csv,text/csv" />
+        <strong>Tarik &amp; lepas file <code>keuangan.csv</code> di sini</strong>
+        <div style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">atau klik untuk memilih file dari perangkat Anda</div>
+      </label>
+      <div id="analyzerError" class="error-text"></div>
+
+      <div id="analyzerResults" class="analyzer-results">
+        <div class="kpi-grid">
+          <div class="kpi"><label>Pemasukan (MASUK)</label><strong id="kpiMasuk" style="color: var(--ok);">Rp 0</strong></div>
+          <div class="kpi"><label>Pengeluaran Asli (KELUAR)</label><strong id="kpiKeluar" style="color: #f87171;">Rp 0</strong></div>
+          <div class="kpi"><label>Bocor Halus (&le; Rp 25.000)</label><strong id="kpiBocor" style="color: var(--warn);">Rp 0</strong></div>
+          <div class="kpi"><label>Total Baris Transaksi</label><strong id="kpiCount" style="color: var(--accent);">0</strong></div>
+        </div>
+        <div class="card">
+          <h3>Distribusi Kategori Pengeluaran</h3>
+          <div id="categoryBars" class="bar-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Dibangun oleh <strong>Prima Aji Setyawan (KizunaK15)</strong> · MIT License</div>
+      <div class="footer-links">
+        <a href="https://github.com/KizunaK15/ExpoGoFinanceTracker" target="_blank" rel="noopener">Repository &amp; Releases</a>
+        <a href="https://portofolioprima.vercel.app/" target="_blank" rel="noopener">Portofolio Web</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const fmtRp = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function analyzeCsv(text) {
+      const errEl = document.getElementById("analyzerError");
+      const resEl = document.getElementById("analyzerResults");
+      errEl.textContent = "";
+
+      const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        errEl.textContent = "File CSV kosong atau tidak memiliki baris transaksi.";
+        resEl.classList.remove("show");
+        return;
+      }
+
+      const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+      const idxType = headers.indexOf("tx_type");
+      const idxCat = headers.indexOf("category");
+      const idxAmt = headers.indexOf("amount");
+
+      if (idxType === -1 || idxCat === -1 || idxAmt === -1) {
+        errEl.textContent = "Header CSV harus mengandung kolom: tx_type, category, dan amount.";
+        resEl.classList.remove("show");
+        return;
+      }
+
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      let totalBocor = 0;
+      let count = 0;
+      const byCat = {};
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const type = (cols[idxType] || "").trim().toUpperCase();
+        const cat = (cols[idxCat] || "Lainnya").trim() || "Lainnya";
+        const amt = Number(cols[idxAmt]) || 0;
+        if (!type || amt <= 0) continue;
+        count++;
+
+        if (type === "MASUK") {
+          totalMasuk += amt;
+        } else if (type === "KELUAR") {
+          totalKeluar += amt;
+          if (amt <= 25000) totalBocor += amt;
+          byCat[cat] = (byCat[cat] || 0) + amt;
+        }
+      }
+
+      document.getElementById("kpiMasuk").textContent = fmtRp(totalMasuk);
+      document.getElementById("kpiKeluar").textContent = fmtRp(totalKeluar);
+      document.getElementById("kpiBocor").textContent = fmtRp(totalBocor);
+      document.getElementById("kpiCount").textContent = String(count);
+
+      const barsEl = document.getElementById("categoryBars");
+      barsEl.innerHTML = "";
+      const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      if (sorted.length === 0) {
+        barsEl.innerHTML = '<div style="color: var(--muted); font-size: 0.9rem;">Belum ada transaksi KELUAR pada file ini.</div>';
+      } else {
+        const maxVal = sorted[0][1] || 1;
+        for (const [cat, val] of sorted) {
+          const pct = Math.max(4, Math.round((val / maxVal) * 100));
+          const share = totalKeluar > 0 ? Math.round((val / totalKeluar) * 100) : 0;
+          const row = document.createElement("div");
+          row.className = "bar-item";
+          row.innerHTML =
+            '<div class="bar-head"><span>' +
+            cat.replace(/</g, "&lt;") +
+            '</span><span>' +
+            fmtRp(val) +
+            ' (' +
+            share +
+            '%)</span></div>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' +
+            pct +
+            '%"></div></div>';
+          barsEl.appendChild(row);
+        }
+      }
+
+      resEl.classList.add("show");
+    }
+
+    const dropzone = document.getElementById("dropzone");
+    const input = document.getElementById("csvInput");
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => analyzeCsv(String(e.target.result || ""));
+      reader.readAsText(file, "UTF-8");
+    }
+
+    input.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
