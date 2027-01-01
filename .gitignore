@@ -42,3 +42,7 @@ yarn-error.*
 
 # Windows PowerShell cache artifacts
 Microsoft/
+
+# Internal planning & PRD documentation (keep local only)
+docs/
+AGENTS.md
