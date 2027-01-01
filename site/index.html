@@ -264,10 +264,16 @@
 
     /* CSV Analyzer */
     .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
       border: 1.5px dashed rgba(56, 189, 248, 0.45);
       border-radius: var(--radius);
       background: var(--bg-card);
-      padding: 28px;
+      padding: 34px 24px;
       text-align: center;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease;
