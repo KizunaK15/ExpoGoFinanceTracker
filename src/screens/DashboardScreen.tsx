@@ -297,8 +297,12 @@ export default function DashboardScreen() {
         </View>
         <Text style={styles.statusSub}>
           {isOverQuota
-            ? 'Melewati batas aman harian.'
+            ? 'Hari ini di atas kuota aman — coba rem pengeluaran kecil besok.'
             : `${Math.round(dailyPct * 100)}% dari kuota harian terpakai.`}
+        </Text>
+        <Text style={[styles.statusSub, { marginTop: 3 }]}>
+          Rata-rata 7 hari terakhir: {formatRupiah(summary.last7DaysAvg)}/hari
+          {' '}({formatRupiah(summary.last7DaysExpense)} total)
         </Text>
       </View>
 

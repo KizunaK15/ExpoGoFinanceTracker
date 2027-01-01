@@ -312,6 +312,7 @@ export default function AddTxScreen() {
         style={styles.amountInput}
         keyboardType="numeric"
         placeholder="0"
+        placeholderTextColor={colors.textMuted}
         value={amountRaw}
         onChangeText={setAmountRaw}
       />
@@ -422,6 +423,7 @@ export default function AddTxScreen() {
       <TextInput
         style={styles.noteInput}
         placeholder="Mis. Top up GoPay / Bayar Kos"
+        placeholderTextColor={colors.textMuted}
         value={customCategory}
         onChangeText={setCustomCategory}
       />
@@ -430,6 +432,7 @@ export default function AddTxScreen() {
       <TextInput
         style={styles.noteInput}
         placeholder="Mis. Makan siang bareng teman"
+        placeholderTextColor={colors.textMuted}
         value={note}
         onChangeText={setNote}
       />
@@ -463,6 +466,7 @@ export default function AddTxScreen() {
               multiline
               textAlignVertical="top"
               placeholder={'Contoh:\nPembayaran QRIS Berhasil\nKolu Coffee\nTotal: Rp 24.000\n31 Des 2026 15:20\nSumber: Mandiri'}
+              placeholderTextColor={colors.textMuted}
               value={pastedText}
               onChangeText={setPastedText}
             />

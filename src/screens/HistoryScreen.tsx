@@ -24,6 +24,7 @@ import {
   setSetting,
   updateTransaction,
 } from '../db/queries';
+import { exportFullBackupJsonAndShare } from '../services/backupService';
 import { exportTransactionsCsvAndShare } from '../services/csvExport';
 import { getOcrApiKey, saveOcrApiKey } from '../services/ocrService';
 import { updatePinWithPassword } from '../services/authService';
@@ -847,7 +848,37 @@ export default function HistoryScreen() {
               value={ocrApiKey}
               onChangeText={setOcrApiKey}
               placeholder="K8..."
+              placeholderTextColor={colors.textMuted}
             />
+
+            <Text style={styles.sectionDivider}>
+              Backup &amp; Perlindungan Data
+            </Text>
+            <Text style={styles.modalSub}>
+              Ekspor seluruh akun, transaksi, &amp; pengaturan (tanpa token/API
+              key) ke file JSON disertai checksum SHA-256 sebelum ganti HP atau
+              update aplikasi.
+            </Text>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.pullBtn, { marginTop: 4 }]}
+              onPress={async () => {
+                try {
+                  const res = await exportFullBackupJsonAndShare();
+                  Alert.alert(
+                    'Backup Siap',
+                    `${res.accountCount} akun & ${res.txCount} transaksi berhasil dikemas ke ${res.fileName}.`
+                  );
+                } catch (err: any) {
+                  Alert.alert(
+                    'Backup Gagal',
+                    err?.message ?? 'Tidak dapat membuat backup JSON.'
+                  );
+                }
+              }}
+            >
+              <Ionicons name="shield-checkmark-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.actionBtnText}>Ekspor Backup Lengkap (JSON)</Text>
+            </TouchableOpacity>
 
             <View style={styles.modalActions}>
               <TouchableOpacity

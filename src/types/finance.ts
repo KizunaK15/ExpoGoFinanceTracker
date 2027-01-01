@@ -58,6 +58,8 @@ export interface DashboardSummary {
   daysLeftToPayday: number;
   dailySafeQuota: number;
   todayExpense: number;
+  last7DaysExpense: number;
+  last7DaysAvg: number;
   cycleStartDate: string;
   cycleExpense: number;
   categoryTotals: CategoryTotal[];

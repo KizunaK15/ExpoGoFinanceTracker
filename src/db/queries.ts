@@ -459,10 +459,18 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const paydayDay = Number.parseInt(paydayStr, 10) || 25;
   const monthlyBudget = Number.parseInt(budgetStr, 10) || 1900000;
   const autoLockSeconds = Number.parseInt(lockSecStr, 10);
-  const todayStr = formatDateLocal(new Date());
+  const now = new Date();
+  const todayStr = formatDateLocal(now);
+  const sevenDaysAgo = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 6
+  );
+  const sevenDaysAgoStr = formatDateLocal(sevenDaysAgo);
   const cycleStartDate = getCurrentCycleStartDate(paydayDay);
 
   let todayExpense = 0;
+  let last7DaysExpense = 0;
   let cycleExpense = 0;
   const catMap: Record<string, { total: number; count: number }> = {};
 
@@ -483,6 +491,9 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
           (balanceMap[tx.source_account_id] ?? 0) - tx.amount;
         if (tx.date === todayStr) {
           todayExpense += tx.amount;
+        }
+        if (tx.date >= sevenDaysAgoStr && tx.date <= todayStr) {
+          last7DaysExpense += tx.amount;
         }
         if (tx.date >= cycleStartDate && tx.date <= todayStr) {
           cycleExpense += tx.amount;
@@ -536,6 +547,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const activeCash = bankTotal + ewalletTotal + cashTotal;
   const daysLeftToPayday = getDaysLeftToPayday(paydayDay);
   const dailySafeQuota = Math.floor(activeCash / daysLeftToPayday);
+  const last7DaysAvg = Math.round(last7DaysExpense / 7);
 
   return {
     accounts: accountsWithBalance,
@@ -547,6 +559,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     daysLeftToPayday,
     dailySafeQuota,
     todayExpense,
+    last7DaysExpense,
+    last7DaysAvg,
     cycleStartDate,
     cycleExpense,
     categoryTotals,
