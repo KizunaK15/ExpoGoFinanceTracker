@@ -6,6 +6,7 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -60,9 +61,10 @@ export default function HistoryScreen() {
   const [filterType, setFilterType] = useState<TxType | 'ALL'>('ALL');
   const [filterAccount, setFilterAccount] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [busy, setBusy] = useState<'export' | 'push' | 'pull' | null>(null);
+  const [busy, setBusy] = useState<'export' | 'push' | 'pull' | 'backup' | null>(null);
 
-  // Settings modal (GitHub Sync + Keamanan Lokal)
+  // Settings modal (Tampilan, Keamanan, Backup & Opsi Developer)
+  const [devMode, setDevMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [owner, setOwner] = useState('');
   const [repo, setRepo] = useState('');
@@ -88,12 +90,14 @@ export default function HistoryScreen() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadData = useCallback(async () => {
-    const [accList, txList] = await Promise.all([
+    const [accList, txList, devStr] = await Promise.all([
       getAccounts(),
       getAllTransactions(),
+      getSetting('developer_mode', '0'),
     ]);
     setAccounts(accList);
     setTransactions(txList);
+    setDevMode(devStr === '1');
   }, []);
 
   useFocusEffect(
@@ -108,16 +112,18 @@ export default function HistoryScreen() {
   };
 
   const openSettings = async () => {
-    const [cfg, lockStr, savedOcrKey] = await Promise.all([
+    const [cfg, lockStr, savedOcrKey, devStr] = await Promise.all([
       getGitHubConfig(),
       getSetting('auto_lock_seconds', '60'),
       getOcrApiKey(),
+      getSetting('developer_mode', '0'),
     ]);
     setOwner(cfg.owner);
     setRepo(cfg.repo);
     setFilePath(cfg.path);
     setToken(cfg.token);
     setOcrApiKey(savedOcrKey);
+    setDevMode(devStr === '1');
     const parsedLock = Number.parseFloat(lockStr);
     setAutoLockSec(Number.isFinite(parsedLock) ? parsedLock : 60);
     setCurrentPassword('');
@@ -125,13 +131,21 @@ export default function HistoryScreen() {
     setSettingsOpen(true);
   };
 
+  const handleToggleDevMode = async (enabled: boolean) => {
+    setDevMode(enabled);
+    await setSetting('developer_mode', enabled ? '1' : '0');
+  };
+
   const handleSaveSettings = async () => {
     setSavingSettings(true);
     try {
       await setSetting('auto_lock_seconds', String(autoLockSec));
-      await saveOcrApiKey(ocrApiKey);
-      if (owner.trim() || repo.trim() || token.trim()) {
-        await saveGitHubConfig({ owner, repo, path: filePath, token });
+      await setSetting('developer_mode', devMode ? '1' : '0');
+      if (devMode) {
+        await saveOcrApiKey(ocrApiKey);
+        if (owner.trim() || repo.trim() || token.trim()) {
+          await saveGitHubConfig({ owner, repo, path: filePath, token });
+        }
       }
       if (newPin.trim()) {
         await updatePinWithPassword(currentPassword, newPin);
@@ -354,42 +368,77 @@ export default function HistoryScreen() {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.actionBtn, styles.syncBtn]}
-          onPress={handlePush}
-          disabled={busy !== null}
-        >
-          {busy === 'push' ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <Ionicons name="cloud-upload-outline" size={14} color="#FFFFFF" />
-              <Text style={styles.actionBtnText}>Push</Text>
-            </>
-          )}
-        </TouchableOpacity>
+        {devMode ? (
+          <>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.syncBtn]}
+              onPress={handlePush}
+              disabled={busy !== null}
+            >
+              {busy === 'push' ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="cloud-upload-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.actionBtnText}>Push</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.actionBtn, styles.pullBtn]}
-          onPress={handlePull}
-          disabled={busy !== null}
-        >
-          {busy === 'pull' ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <Ionicons name="cloud-download-outline" size={14} color="#FFFFFF" />
-              <Text style={styles.actionBtnText}>Pull</Text>
-            </>
-          )}
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.pullBtn]}
+              onPress={handlePull}
+              disabled={busy !== null}
+            >
+              {busy === 'pull' ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Ionicons name="cloud-download-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.actionBtnText}>Pull</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </>
+        ) : (
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.pullBtn]}
+            onPress={async () => {
+              setBusy('backup');
+              try {
+                const res = await exportFullBackupJsonAndShare();
+                Alert.alert(
+                  'Backup Siap',
+                  `${res.accountCount} akun & ${res.txCount} transaksi tersimpan ke ${res.fileName}.`
+                );
+              } catch (err: any) {
+                Alert.alert(
+                  'Backup Gagal',
+                  err?.message ?? 'Tidak dapat membuat backup JSON.'
+                );
+              } finally {
+                setBusy(null);
+              }
+            }}
+            disabled={busy !== null}
+          >
+            {busy === 'backup' ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <Ionicons name="shield-checkmark-outline" size={14} color="#FFFFFF" />
+                <Text style={styles.actionBtnText}>Backup JSON</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={styles.iconBtn}
           onPress={openSettings}
-          accessibilityLabel="Pengaturan Keamanan dan Sync"
+          accessibilityLabel="Pengaturan Tampilan, Keamanan dan Opsi Developer"
         >
-          <Ionicons name="settings-outline" size={18} color="#0F172A" />
+          <Ionicons name="settings-outline" size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -784,74 +833,6 @@ export default function HistoryScreen() {
             />
 
             <Text style={styles.sectionDivider}>
-              Sync GitHub Private Repo (Opsional)
-            </Text>
-            <Text style={styles.modalSub}>
-              Cocok untuk backup lintas HP atau analisis Python. Setiap pengguna
-              bisa memakai repo private & token masing-masing.
-            </Text>
-
-            <Text style={styles.inputLabel}>Username / Owner GitHub</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={owner}
-              onChangeText={setOwner}
-              placeholder="Mis. KizunaK15"
-            />
-
-            <Text style={styles.inputLabel}>Nama Repo Private</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={repo}
-              onChangeText={setRepo}
-              placeholder="Mis. ExpoGoFinanceTrackerSync"
-            />
-
-            <Text style={styles.inputLabel}>Path File CSV</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={filePath}
-              onChangeText={setFilePath}
-            />
-
-            <Text style={styles.inputLabel}>Personal Access Token (PAT)</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              value={token}
-              onChangeText={setToken}
-              placeholder="github_pat_..."
-            />
-
-            <Text style={styles.sectionDivider}>
-              OCR Screenshot Struk (Opsional)
-            </Text>
-            <Text style={styles.modalSub}>
-              Daftar API key gratis di ocr.space untuk scan foto/screenshot.
-              Disimpan aman di expo-secure-store (tidak pernah di-hardcode).
-              Kosongkan jika hanya memakai mode Tempel Teks offline.
-            </Text>
-            <Text style={styles.inputLabel}>OCR.space API Key</Text>
-            <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              value={ocrApiKey}
-              onChangeText={setOcrApiKey}
-              placeholder="K8..."
-              placeholderTextColor={colors.textMuted}
-            />
-
-            <Text style={styles.sectionDivider}>
               Backup &amp; Perlindungan Data
             </Text>
             <Text style={styles.modalSub}>
@@ -880,13 +861,119 @@ export default function HistoryScreen() {
               <Text style={styles.actionBtnText}>Ekspor Backup Lengkap (JSON)</Text>
             </TouchableOpacity>
 
+            <Text style={styles.sectionDivider}>Opsi Developer (Lanjutan)</Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingVertical: 6,
+              }}
+            >
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.inputLabel, { marginTop: 0 }]}>
+                  Aktifkan Mode Developer
+                </Text>
+                <Text style={styles.modalSub}>
+                  Tampilkan fitur opsional GitHub Sync (PAT) &amp; OCR.space API key.
+                  Pengguna biasa tidak perlu mengaktifkan ini.
+                </Text>
+              </View>
+              <Switch
+                value={devMode}
+                onValueChange={handleToggleDevMode}
+                trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {devMode && (
+              <>
+                <Text style={styles.sectionDivider}>
+                  Sync GitHub Private Repo (Opsional)
+                </Text>
+                <Text style={styles.modalSub}>
+                  Cocok untuk backup lintas HP atau analisis Python. Setiap
+                  pengguna bisa memakai repo private &amp; token masing-masing.
+                </Text>
+
+                <Text style={styles.inputLabel}>Username / Owner GitHub</Text>
+                <TextInput
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={owner}
+                  onChangeText={setOwner}
+                  placeholder="Mis. KizunaK15"
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                <Text style={styles.inputLabel}>Nama Repo Private</Text>
+                <TextInput
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={repo}
+                  onChangeText={setRepo}
+                  placeholder="Mis. ExpoGoFinanceTrackerSync"
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                <Text style={styles.inputLabel}>Path File CSV</Text>
+                <TextInput
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={filePath}
+                  onChangeText={setFilePath}
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                <Text style={styles.inputLabel}>Personal Access Token (PAT)</Text>
+                <TextInput
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry
+                  value={token}
+                  onChangeText={setToken}
+                  placeholder="github_pat_..."
+                  placeholderTextColor={colors.textMuted}
+                />
+
+                <Text style={styles.sectionDivider}>
+                  OCR Screenshot Struk (Opsional)
+                </Text>
+                <Text style={styles.modalSub}>
+                  Daftar API key gratis di ocr.space untuk scan foto/screenshot.
+                  Disimpan aman di expo-secure-store (tidak pernah di-hardcode).
+                  Kosongkan jika hanya memakai mode Tempel Teks offline.
+                </Text>
+                <Text style={styles.inputLabel}>OCR.space API Key</Text>
+                <TextInput
+                  style={styles.input}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry
+                  value={ocrApiKey}
+                  onChangeText={setOcrApiKey}
+                  placeholder="K8..."
+                  placeholderTextColor={colors.textMuted}
+                />
+              </>
+            )}
+
             <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.clearBtn}
-                onPress={handleClearSettings}
-              >
-                <Text style={styles.clearBtnText}>Hapus Token</Text>
-              </TouchableOpacity>
+              {devMode ? (
+                <TouchableOpacity
+                  style={styles.clearBtn}
+                  onPress={handleClearSettings}
+                >
+                  <Text style={styles.clearBtnText}>Hapus Token</Text>
+                </TouchableOpacity>
+              ) : (
+                <View />
+              )}
               <View style={styles.modalRightBtns}>
                 <TouchableOpacity
                   style={styles.cancelBtn}

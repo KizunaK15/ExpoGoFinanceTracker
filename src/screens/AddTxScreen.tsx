@@ -13,7 +13,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { addTransaction, getAccounts } from '../db/queries';
+import { addTransaction, getAccounts, getSetting } from '../db/queries';
 import { pickReceiptImage, runCloudOcrOnImage } from '../services/ocrService';
 import { ParsedReceipt, parsePaymentReceiptText } from '../services/receiptParser';
 import {
@@ -45,14 +45,19 @@ export default function AddTxScreen() {
   const [saving, setSaving] = useState(false);
 
   // State OCR & Tempel Teks
+  const [devMode, setDevMode] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [parsedPreview, setParsedPreview] = useState<ParsedReceipt | null>(null);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [pastedText, setPastedText] = useState('');
 
   const loadAccounts = useCallback(async () => {
-    const list = await getAccounts();
+    const [list, devStr] = await Promise.all([
+      getAccounts(),
+      getSetting('developer_mode', '0'),
+    ]);
     setAccounts(list);
+    setDevMode(devStr === '1');
 
     const cashList = list.filter((a) => a.type !== 'RECEIVABLE');
     const receivableList = list.filter((a) => a.type === 'RECEIVABLE');
@@ -233,34 +238,54 @@ export default function AddTxScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Smart Scan / OCR Bar */}
       <View style={styles.scanCard}>
-        <Text style={styles.scanTitle}>Deteksi Otomatis Struk / Screenshot</Text>
+        <Text style={styles.scanTitle}>
+          {devMode
+            ? 'Deteksi Otomatis Struk / Screenshot'
+            : 'Deteksi Cepat dari Teks Struk (Offline)'}
+        </Text>
         <Text style={styles.scanSub}>
-          Mendukung QRIS, m-Banking (BCA/Mandiri/BRI/BNI/SeaBank/Jago), & E-Wallet.
+          {devMode
+            ? 'Mode Developer aktif: mendukung scan OCR.space & tempel teks offline.'
+            : 'Salin teks notifikasi m-Banking, e-Wallet, atau hasil Google Lens — langsung terisi otomatis tanpa API.'}
         </Text>
         <View style={styles.scanRow}>
+          {devMode && (
+            <>
+              <TouchableOpacity
+                style={styles.scanBtn}
+                onPress={() => handleScanImage('library')}
+                disabled={scanning}
+              >
+                <Ionicons name="image-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.scanBtnText}>Galeri</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.scanBtn}
+                onPress={() => handleScanImage('camera')}
+                disabled={scanning}
+              >
+                <Ionicons name="camera-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.scanBtnText}>Kamera</Text>
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity
-            style={styles.scanBtn}
-            onPress={() => handleScanImage('library')}
-            disabled={scanning}
-          >
-            <Ionicons name="image-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.scanBtnText}>Galeri</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.scanBtn}
-            onPress={() => handleScanImage('camera')}
-            disabled={scanning}
-          >
-            <Ionicons name="camera-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.scanBtnText}>Kamera</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.scanBtn, styles.scanBtnOffline]}
+            style={[styles.scanBtn, devMode && styles.scanBtnOffline]}
             onPress={() => setPasteModalOpen(true)}
             disabled={scanning}
           >
-            <Ionicons name="clipboard-outline" size={16} color="#38BDF8" />
-            <Text style={styles.scanBtnTextOffline}>Tempel Teks</Text>
+            <Ionicons
+              name="clipboard-outline"
+              size={16}
+              color={devMode ? '#38BDF8' : '#FFFFFF'}
+            />
+            <Text
+              style={
+                devMode ? styles.scanBtnTextOffline : styles.scanBtnText
+              }
+            >
+              {devMode ? 'Tempel Teks' : 'Tempel Teks Struk / Notifikasi (Gratis)'}
+            </Text>
           </TouchableOpacity>
         </View>
         {scanning && (
