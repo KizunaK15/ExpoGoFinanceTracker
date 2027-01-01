@@ -14,6 +14,7 @@
 6. `06_SPRINT_PLAN_8H.md` — Jadwal kerja 8 jam dan skenario uji berbasis data nyata 31 Des 2026.
 7. `07_ROADMAP_V02.md` — PRD lanjutan v0.2 (edit transaksi, koreksi kas, login/register lokal aman, sync 2 arah, UI interaktif, analisis Python).
 8. `08_OCR_AND_PORTFOLIO_RELEASE.md` — Arsitektur OCR/parser pembayaran, kesiapan repositori GitHub portofolio (`ExpoGoFinanceTracker`), CI, dan roadmap v0.3 + website pendamping.
+9. `09_MAINTENANCE_AND_SCALING_FRAMEWORK.md` — Riset sudut pandang pengguna, roadmap profesionalisasi (`v0.2` → `v1.0`), siklus maintenance rutin, dan guardrail anti-regresi sistem.
 
 ## Keputusan Kunci
 - **Offline-first:** Semua transaksi disimpan lokal di perangkat menggunakan `expo-sqlite`.
