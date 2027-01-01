@@ -136,22 +136,29 @@ export default function AddTxScreen() {
     setPasteModalOpen(false);
   };
 
-  const cashAccounts = accounts.filter((a) => a.type !== 'RECEIVABLE');
+  const cashAccounts = accounts.filter(
+    (a) => a.type !== 'RECEIVABLE' && a.type !== 'DEBT'
+  );
   const receivableAccounts = accounts.filter((a) => a.type === 'RECEIVABLE');
+  const debtAccounts = accounts.filter((a) => a.type === 'DEBT');
 
   const sourceChoices =
-    txType === 'PELUNASAN' && receivableAccounts.length > 0
-      ? receivableAccounts
-      : cashAccounts.length > 0
-      ? cashAccounts
-      : accounts;
+    txType === 'UTANG' && debtAccounts.length > 0
+      ? debtAccounts
+      : txType === 'PELUNASAN'
+        ? [...receivableAccounts, ...cashAccounts]
+        : cashAccounts.length > 0
+          ? cashAccounts
+          : accounts;
 
   const targetChoices =
     txType === 'PIUTANG' && receivableAccounts.length > 0
       ? receivableAccounts
-      : cashAccounts.length > 0
-      ? cashAccounts
-      : accounts;
+      : txType === 'PELUNASAN'
+        ? [...cashAccounts, ...debtAccounts]
+        : cashAccounts.length > 0
+          ? cashAccounts
+          : accounts;
 
   const handleSelectType = (t: TxType) => {
     setTxType(t);
@@ -163,9 +170,21 @@ export default function AddTxScreen() {
       }
     } else if (t === 'PIUTANG' && receivableAccounts.length > 0) {
       setTargetAccountId(receivableAccounts[0].id);
-    } else if (t === 'PELUNASAN' && receivableAccounts.length > 0) {
-      setSourceAccountId(receivableAccounts[0].id);
-      if (cashAccounts.length > 0) setTargetAccountId(cashAccounts[0].id);
+    } else if (t === 'UTANG') {
+      if (debtAccounts.length > 0) {
+        setSourceAccountId(debtAccounts[0].id);
+      }
+      if (cashAccounts.length > 0) {
+        setTargetAccountId(cashAccounts[0].id);
+      }
+    } else if (t === 'PELUNASAN') {
+      if (receivableAccounts.length > 0) {
+        setSourceAccountId(receivableAccounts[0].id);
+        if (cashAccounts.length > 0) setTargetAccountId(cashAccounts[0].id);
+      } else if (debtAccounts.length > 0 && cashAccounts.length > 0) {
+        setSourceAccountId(cashAccounts[0].id);
+        setTargetAccountId(debtAccounts[0].id);
+      }
     }
   };
 
@@ -186,7 +205,10 @@ export default function AddTxScreen() {
     }
 
     const needsTarget =
-      txType === 'TRANSFER' || txType === 'PIUTANG' || txType === 'PELUNASAN';
+      txType === 'TRANSFER' ||
+      txType === 'PIUTANG' ||
+      txType === 'UTANG' ||
+      txType === 'PELUNASAN';
     if (needsTarget && (!targetAccountId || sourceAccountId === targetAccountId)) {
       Alert.alert(
         'Akun tujuan tidak valid',
@@ -199,10 +221,12 @@ export default function AddTxScreen() {
       txType === 'TRANSFER'
         ? customCategory.trim() || 'Pindah Saldo / Transfer'
         : txType === 'PIUTANG'
-        ? customCategory.trim() || 'Piutang / Pinjaman'
-        : txType === 'PELUNASAN'
-        ? customCategory.trim() || 'Pelunasan Piutang'
-        : customCategory.trim() || category;
+          ? customCategory.trim() || 'Piutang / Pinjaman'
+          : txType === 'UTANG'
+            ? customCategory.trim() || 'Utang / Pinjaman Masuk'
+            : txType === 'PELUNASAN'
+              ? customCategory.trim() || 'Pelunasan'
+              : customCategory.trim() || category;
 
     setSaving(true);
     try {
@@ -343,9 +367,11 @@ export default function AddTxScreen() {
       />
 
       <Text style={styles.label}>
-        {txType === 'PELUNASAN'
-          ? 'Akun Piutang'
-          : 'Akun Sumber (Bank / E-Wallet / Tunai)'}
+        {txType === 'UTANG'
+          ? 'Akun Utang (Sumber Pinjaman)'
+          : txType === 'PELUNASAN'
+            ? 'Akun Sumber (Piutang / Kas)'
+            : 'Akun Sumber (Bank / E-Wallet / Tunai)'}
       </Text>
       <View style={styles.chipRow}>
         {sourceChoices.map((acc) => (
@@ -372,6 +398,7 @@ export default function AddTxScreen() {
 
       {(txType === 'TRANSFER' ||
         txType === 'PIUTANG' ||
+        txType === 'UTANG' ||
         txType === 'PELUNASAN') && (
         <>
           <Text style={styles.label}>Akun Tujuan</Text>

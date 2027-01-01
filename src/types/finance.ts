@@ -1,6 +1,12 @@
-export type AccountType = 'BANK' | 'EWALLET' | 'CASH' | 'RECEIVABLE';
+export type AccountType = 'BANK' | 'EWALLET' | 'CASH' | 'RECEIVABLE' | 'DEBT';
 
-export type TxType = 'MASUK' | 'KELUAR' | 'TRANSFER' | 'PIUTANG' | 'PELUNASAN';
+export type TxType =
+  | 'MASUK'
+  | 'KELUAR'
+  | 'TRANSFER'
+  | 'PIUTANG'
+  | 'UTANG'
+  | 'PELUNASAN';
 
 export type PaymentMethod = 'QR' | 'TUNAI' | 'TRANSFER' | 'EWALLET';
 
@@ -74,6 +80,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   EWALLET: 'E-Wallet',
   CASH: 'Tunai',
   RECEIVABLE: 'Piutang',
+  DEBT: 'Utang',
 };
 
 export interface AccountPreset {
@@ -98,6 +105,7 @@ export const ACCOUNT_PRESETS: AccountPreset[] = [
   { name: 'Dompet Tunai', type: 'CASH' },
   { name: 'Celengan', type: 'CASH' },
   { name: 'Piutang', type: 'RECEIVABLE' },
+  { name: 'Utang', type: 'DEBT' },
 ];
 
 export const PRESET_CATEGORIES = [
@@ -116,6 +124,7 @@ export const TX_TYPES: TxType[] = [
   'MASUK',
   'TRANSFER',
   'PIUTANG',
+  'UTANG',
   'PELUNASAN',
 ];
 

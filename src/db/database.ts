@@ -15,16 +15,18 @@ async function migrateAccountsTableIfNeeded(db: SQLite.SQLiteDatabase): Promise<
   const row = await db.getFirstAsync<{ sql: string }>(
     `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'accounts'`
   );
-  if (!row?.sql || row.sql.includes("'EWALLET'")) return;
+  if (!row?.sql || (row.sql.includes("'EWALLET'") && row.sql.includes("'DEBT'"))) {
+    return;
+  }
 
-  // Migrasi aman tanpa menghapus transaksi/saldo lama untuk menambahkan dukungan EWALLET
+  // Migrasi aman tanpa menghapus transaksi/saldo lama untuk mendukung EWALLET & DEBT (Utang)
   await db.execAsync(`
     PRAGMA foreign_keys = OFF;
     BEGIN TRANSACTION;
     CREATE TABLE accounts_new (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('BANK', 'EWALLET', 'CASH', 'RECEIVABLE')),
+      type TEXT NOT NULL CHECK (type IN ('BANK', 'EWALLET', 'CASH', 'RECEIVABLE', 'DEBT')),
       initial_balance INTEGER NOT NULL DEFAULT 0
     );
     INSERT INTO accounts_new (id, name, type, initial_balance)
@@ -42,7 +44,9 @@ async function migrateTransactionsTableIfNeeded(
   const row = await db.getFirstAsync<{ sql: string }>(
     `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'transactions'`
   );
-  if (!row?.sql || row.sql.includes("'EWALLET'")) return;
+  if (!row?.sql || (row.sql.includes("'EWALLET'") && row.sql.includes("'UTANG'"))) {
+    return;
+  }
 
   await db.execAsync(`
     PRAGMA foreign_keys = OFF;
@@ -51,7 +55,7 @@ async function migrateTransactionsTableIfNeeded(
       id TEXT PRIMARY KEY,
       date TEXT NOT NULL,
       time TEXT NOT NULL,
-      tx_type TEXT NOT NULL CHECK (tx_type IN ('MASUK', 'KELUAR', 'TRANSFER', 'PIUTANG', 'PELUNASAN')),
+      tx_type TEXT NOT NULL CHECK (tx_type IN ('MASUK', 'KELUAR', 'TRANSFER', 'PIUTANG', 'UTANG', 'PELUNASAN')),
       category TEXT NOT NULL,
       amount INTEGER NOT NULL CHECK (amount > 0),
       method TEXT NOT NULL CHECK (method IN ('QR', 'TUNAI', 'TRANSFER', 'EWALLET')),
@@ -82,7 +86,7 @@ export async function initDatabase(): Promise<void> {
     CREATE TABLE IF NOT EXISTS accounts (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('BANK', 'EWALLET', 'CASH', 'RECEIVABLE')),
+      type TEXT NOT NULL CHECK (type IN ('BANK', 'EWALLET', 'CASH', 'RECEIVABLE', 'DEBT')),
       initial_balance INTEGER NOT NULL DEFAULT 0
     );
 
@@ -90,7 +94,7 @@ export async function initDatabase(): Promise<void> {
       id TEXT PRIMARY KEY,
       date TEXT NOT NULL,
       time TEXT NOT NULL,
-      tx_type TEXT NOT NULL CHECK (tx_type IN ('MASUK', 'KELUAR', 'TRANSFER', 'PIUTANG', 'PELUNASAN')),
+      tx_type TEXT NOT NULL CHECK (tx_type IN ('MASUK', 'KELUAR', 'TRANSFER', 'PIUTANG', 'UTANG', 'PELUNASAN')),
       category TEXT NOT NULL,
       amount INTEGER NOT NULL CHECK (amount > 0),
       method TEXT NOT NULL CHECK (method IN ('QR', 'TUNAI', 'TRANSFER', 'EWALLET')),
@@ -119,7 +123,8 @@ export async function initDatabase(): Promise<void> {
       INSERT OR IGNORE INTO accounts (id, name, type, initial_balance) VALUES
         ('mandiri', 'Mandiri', 'BANK', 0),
         ('dompet', 'Dompet Tunai', 'CASH', 0),
-        ('piutang', 'Piutang', 'RECEIVABLE', 0);
+        ('piutang', 'Piutang', 'RECEIVABLE', 0),
+        ('utang', 'Utang', 'DEBT', 0);
     `);
   }
 

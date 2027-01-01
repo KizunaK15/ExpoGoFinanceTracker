@@ -39,10 +39,17 @@ function getAccountIcon(type: AccountType): keyof typeof Ionicons.glyphMap {
   if (type === 'BANK') return 'business-outline';
   if (type === 'EWALLET') return 'phone-portrait-outline';
   if (type === 'CASH') return 'cash-outline';
+  if (type === 'DEBT') return 'alert-circle-outline';
   return 'people-outline';
 }
 
-const ACCOUNT_TYPES: AccountType[] = ['BANK', 'EWALLET', 'CASH', 'RECEIVABLE'];
+const ACCOUNT_TYPES: AccountType[] = [
+  'BANK',
+  'EWALLET',
+  'CASH',
+  'RECEIVABLE',
+  'DEBT',
+];
 
 export default function DashboardScreen() {
   const navigation = useNavigation<any>();
@@ -356,7 +363,13 @@ export default function DashboardScreen() {
               <Ionicons
                 name={getAccountIcon(acc.type)}
                 size={18}
-                color={acc.type === 'RECEIVABLE' ? '#D97706' : '#0284C7'}
+                color={
+                  acc.type === 'RECEIVABLE'
+                    ? colors.warning
+                    : acc.type === 'DEBT'
+                      ? colors.danger
+                      : colors.accent
+                }
               />
               <View>
                 <Text style={styles.accountName}>{acc.name}</Text>
@@ -370,6 +383,7 @@ export default function DashboardScreen() {
                 style={[
                   styles.accountBalance,
                   acc.type === 'RECEIVABLE' && styles.piutangText,
+                  acc.type === 'DEBT' && { color: colors.danger },
                 ]}
               >
                 {formatRupiah(acc.current_balance)}

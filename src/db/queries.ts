@@ -506,6 +506,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
         break;
       case 'TRANSFER':
       case 'PIUTANG':
+      case 'UTANG':
       case 'PELUNASAN':
         balanceMap[tx.source_account_id] =
           (balanceMap[tx.source_account_id] ?? 0) - tx.amount;
