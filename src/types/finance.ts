@@ -131,3 +131,14 @@ export const AUTO_LOCK_OPTIONS = [
   { label: '2 mnt', seconds: 120 },
   { label: '5 mnt', seconds: 300 },
 ] as const;
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export const THEME_MODE_OPTIONS: ReadonlyArray<{
+  value: ThemeMode;
+  label: string;
+}> = [
+  { value: 'system', label: 'Sistem' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];

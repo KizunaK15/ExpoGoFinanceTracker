@@ -40,16 +40,20 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
   PRESET_CATEGORIES,
+  THEME_MODE_OPTIONS,
   Transaction,
   TX_TYPES,
   TxType,
 } from '../types/finance';
+import { ThemeColors, useTheme } from '../theme/ThemeContext';
 
 function formatRupiah(amount: number): string {
   return `Rp ${amount.toLocaleString('id-ID')}`;
 }
 
 export default function HistoryScreen() {
+  const { colors, themeMode, setThemeMode } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [filterType, setFilterType] = useState<TxType | 'ALL'>('ALL');
@@ -708,7 +712,31 @@ export default function HistoryScreen() {
       >
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalCard}>
-            <Text style={styles.modalTitle}>Pengaturan Keamanan & Sync</Text>
+            <Text style={styles.modalTitle}>Pengaturan Tampilan, Keamanan & Sync</Text>
+
+            <Text style={styles.sectionDivider}>Tampilan Aplikasi</Text>
+            <Text style={styles.inputLabel}>Mode Tema (otomatis tersimpan)</Text>
+            <View style={styles.chipWrap}>
+              {THEME_MODE_OPTIONS.map((opt) => (
+                <TouchableOpacity
+                  key={opt.value}
+                  style={[
+                    styles.filterChip,
+                    themeMode === opt.value && styles.filterChipActive,
+                  ]}
+                  onPress={() => setThemeMode(opt.value)}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      themeMode === opt.value && styles.filterTextActive,
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
             <Text style={styles.sectionDivider}>Keamanan Aplikasi</Text>
             <Text style={styles.inputLabel}>Auto-Lock saat keluar aplikasi</Text>
@@ -853,150 +881,183 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  actionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 6,
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    borderRadius: 10,
-    paddingVertical: 10,
-  },
-  exportBtn: { backgroundColor: '#0284C7' },
-  syncBtn: { backgroundColor: '#0B1120' },
-  pullBtn: { backgroundColor: '#059669' },
-  actionBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  iconBtn: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    padding: 9,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 14,
-    marginTop: 4,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  searchInput: { flex: 1, paddingVertical: 8, fontSize: 14, color: '#111827' },
-  filterStrip: { maxHeight: 38, marginTop: 8 },
-  accountFilterStrip: { maxHeight: 36, marginTop: 4, marginBottom: 4 },
-  filterStripContent: { paddingHorizontal: 14, gap: 6, alignItems: 'center' },
-  filterChip: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  filterChipActive: { backgroundColor: '#0B1120', borderColor: '#0B1120' },
-  filterText: { fontSize: 11, color: '#374151', fontWeight: '600' },
-  filterTextActive: { color: '#FFFFFF' },
-  accChip: {
-    backgroundColor: '#E5E7EB',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  accChipActive: { backgroundColor: '#0284C7' },
-  accChipText: { fontSize: 11, color: '#374151', fontWeight: '600' },
-  accChipTextActive: { color: '#FFFFFF' },
-  listContent: { padding: 14, paddingTop: 4 },
-  emptyText: { textAlign: 'center', color: '#6B7280', marginTop: 40 },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cardLeft: { flex: 1, paddingRight: 10 },
-  category: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  meta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  cardRight: { alignItems: 'flex-end' },
-  amount: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  amountOut: { color: '#DC2626' },
-  amountIn: { color: '#059669' },
-  deleteText: { fontSize: 12, color: '#EF4444', marginTop: 6 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(11, 17, 32, 0.65)',
-    justifyContent: 'center',
-    padding: 18,
-  },
-  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18 },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: '#111827' },
-  modalSub: { fontSize: 12, color: '#6B7280', marginTop: 2, marginBottom: 6 },
-  sectionDivider: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0284C7',
-    marginTop: 14,
-    marginBottom: 4,
-    borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
-    paddingTop: 10,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#374151',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: '#111827',
-  },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  rowTwo: { flexDirection: 'row', gap: 8 },
-  flexOne: { flex: 1 },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 18,
-  },
-  modalRightBtns: { flexDirection: 'row', gap: 8 },
-  clearBtn: { paddingVertical: 8, paddingHorizontal: 4 },
-  clearBtnText: { color: '#DC2626', fontSize: 13, fontWeight: '600' },
-  cancelBtn: {
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: '#E5E7EB',
-  },
-  cancelBtnText: { color: '#374151', fontSize: 13, fontWeight: '600' },
-  saveModalBtn: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: '#059669',
-  },
-  saveModalBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg },
+    actionBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingTop: 12,
+      paddingBottom: 6,
+    },
+    actionBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      borderRadius: 10,
+      paddingVertical: 10,
+    },
+    exportBtn: { backgroundColor: '#0284C7' },
+    syncBtn: { backgroundColor: colors.isDark ? '#1E293B' : '#0B1120' },
+    pullBtn: { backgroundColor: '#059669' },
+    actionBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+    iconBtn: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: 10,
+      padding: 9,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.surface,
+      marginHorizontal: 14,
+      marginTop: 4,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    searchInput: { flex: 1, paddingVertical: 8, fontSize: 14, color: colors.text },
+    filterStrip: { maxHeight: 38, marginTop: 8 },
+    accountFilterStrip: { maxHeight: 36, marginTop: 4, marginBottom: 4 },
+    filterStripContent: { paddingHorizontal: 14, gap: 6, alignItems: 'center' },
+    filterChip: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      borderRadius: 16,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    filterChipActive: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+    },
+    filterText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
+    filterTextActive: { color: colors.onAccent },
+    accChip: {
+      backgroundColor: colors.surfaceAlt,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    accChipActive: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+    },
+    accChipText: {
+      fontSize: 11,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+    accChipTextActive: { color: colors.onAccent },
+    listContent: { padding: 14, paddingTop: 4 },
+    emptyText: { textAlign: 'center', color: colors.textMuted, marginTop: 40 },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 10,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardLeft: { flex: 1, paddingRight: 10 },
+    category: { fontSize: 15, fontWeight: '600', color: colors.text },
+    meta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    cardRight: { alignItems: 'flex-end' },
+    amount: { fontSize: 15, fontWeight: '700', color: colors.text },
+    amountOut: { color: colors.danger },
+    amountIn: { color: colors.success },
+    deleteText: { fontSize: 12, color: colors.danger, marginTop: 6 },
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: colors.modalOverlay,
+      justifyContent: 'center',
+      padding: 18,
+    },
+    modalCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 18,
+      borderWidth: colors.isDark ? 1 : 0,
+      borderColor: colors.border,
+    },
+    modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+    modalSub: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+      marginBottom: 6,
+    },
+    sectionDivider: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.accent,
+      marginTop: 14,
+      marginBottom: 4,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 10,
+    },
+    inputLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      marginTop: 8,
+      marginBottom: 4,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      backgroundColor: colors.inputBg,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      fontSize: 14,
+      color: colors.text,
+    },
+    chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    rowTwo: { flexDirection: 'row', gap: 8 },
+    flexOne: { flex: 1 },
+    modalActions: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 18,
+    },
+    modalRightBtns: { flexDirection: 'row', gap: 8 },
+    clearBtn: { paddingVertical: 8, paddingHorizontal: 4 },
+    clearBtnText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
+    cancelBtn: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceAlt,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cancelBtnText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    saveModalBtn: {
+      paddingVertical: 9,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      backgroundColor: '#059669',
+    },
+    saveModalBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  });
